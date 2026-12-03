@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
+
 class LostItemsScreen extends StatefulWidget {
   const LostItemsScreen({super.key});
 
@@ -26,6 +28,36 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
       .collection('lost_items')
       .orderBy('timestamp', descending: true)
       .snapshots();
+
+  Future<void> _markAsFound(DocumentReference item) async {
+    // ask first, since the post disappears from the list
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Mark this item as found?'),
+        content: const Text('It will be removed from the list.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Mark as Found'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await item.update({'isFound': true});
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to update post: $e')));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +108,11 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
           }
 
           // Basically copy the doc from FireSStore to a list where I can sort it
-          final docs = snapshot.data!.docs.toList();
+
+          final docs = snapshot.data!.docs.where((doc) {
+            final item = doc.data() as Map<String, dynamic>;
+            return item['isFound'] != true;
+          }).toList();
 
           if (_selectedSort == ItemsSorted.alphabetical) {
             //verifying if user selected the alphabetical order
@@ -174,6 +210,20 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             Text(data['description'] ?? ''),
+
+                            // only the person who posted it sees this
+                            if (data['posterId'] != null &&
+                                data['posterId'] ==
+                                    FirebaseAuth.instance.currentUser?.uid)
+                              TextButton.icon(
+                                onPressed: () =>
+                                    _markAsFound(docs[index].reference),
+                                icon: const Icon(Icons.check),
+                                label: const Text('Mark as Found'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Colors.black,
+                                ),
+                              ),
                           ],
                         ),
                       ),

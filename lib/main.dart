@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:reclaim/firebase_options.dart';
 import 'package:reclaim/Pages/home_page.dart';
+import 'package:reclaim/Pages/home_page_b.dart';
+
+// false opens the original home page. true opens the one redesigned home page
+const bool useVersionB = true;
 
 void main() async {
   // connect to firebase before the app starts
@@ -20,9 +24,11 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Reclaim',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color.fromARGB(255, 0, 0, 0)),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color.fromARGB(255, 0, 0, 0),
+        ),
       ),
-      home: const HomePage(),
+      home: useVersionB ? const HomePageB() : const HomePage(),
     );
   }
 }

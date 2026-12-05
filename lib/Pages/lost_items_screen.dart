@@ -14,12 +14,16 @@ enum ItemsSorted {
   alphabetical,
   oldest,
   newest,
+  notFound,
+  found,
 } // 3 options asked in the issue
 
 class _LostItemsScreenState extends State<LostItemsScreen> {
   //to save the options and to build the screen
 
   ItemsSorted _selectedSort = ItemsSorted.newest; //save it
+  String _searchText = '';
+  String _selectedStatus = 'All';
 
   final Stream<QuerySnapshot> _itemsStream = FirebaseFirestore
       .instance //save it outside the build and receive updated from Firestore
@@ -44,7 +48,13 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
             initialValue: _selectedSort,
             onSelected: (value) {
               setState(() {
-                _selectedSort = value;
+                if (value == ItemsSorted.notFound) {
+                  _selectedStatus = 'Not Found';
+                } else if (value == ItemsSorted.found) {
+                  _selectedStatus = 'Found';
+                } else {
+                  _selectedSort = value;
+                }
               });
             },
             itemBuilder: (context) => const [
@@ -60,9 +70,36 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
                 value: ItemsSorted.newest,
                 child: Text('Most recent'),
               ),
+              PopupMenuDivider(),
+              PopupMenuItem(
+                value: ItemsSorted.notFound,
+                child: Text('Not Found'),
+              ),
+              PopupMenuItem(value: ItemsSorted.found, child: Text('Found')),
             ],
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(64),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  _searchText = value.trim().toLowerCase();
+                });
+              },
+              decoration: const InputDecoration(
+                hintText: 'Search by item name',
+                prefixIcon: Icon(Icons.search),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ),
+        ),
       ),
       body: StreamBuilder<QuerySnapshot>(
         stream: _itemsStream,
@@ -77,6 +114,35 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
 
           // Basically copy the doc from FireSStore to a list where I can sort it
           final docs = snapshot.data!.docs.toList();
+
+          if (_searchText.isNotEmpty) {
+            docs.removeWhere((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final name = (data['itemName'] as String? ?? '').toLowerCase();
+
+              return !name.contains(_searchText);
+            });
+          }
+
+          if (_selectedStatus != 'All') {
+            docs.removeWhere((doc) {
+              final data = doc.data() as Map<String, dynamic>;
+              final isFound = data['isFound'] == true;
+              final status = isFound ? 'Found' : 'Not Found';
+
+              return status != _selectedStatus;
+            });
+          }
+
+          if (docs.isEmpty &&
+              (_searchText.isNotEmpty || _selectedStatus != 'All')) {
+            return const Center(
+              child: Text(
+                'No matching items',
+                style: TextStyle(color: Colors.white),
+              ),
+            );
+          }
 
           if (_selectedSort == ItemsSorted.alphabetical) {
             //verifying if user selected the alphabetical order

@@ -155,6 +155,7 @@ class PostCreatorPage extends StatefulWidget{
           .collection('lost_items')
           .add({
         'poster':  username,
+        'posterId': currentUser?.uid,
         'description': descriptionController.text,
         'itemName': itemNameController.text.trim(),
         'category': selectedCategory,

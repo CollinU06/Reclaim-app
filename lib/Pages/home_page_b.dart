@@ -76,7 +76,7 @@ class _HomePageBState extends State<HomePageB> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Browse Hendrix campus lost items or report something missing.',
+                'Browse Hendrix  campus lost items or report something missing.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white, fontSize: 16),
               ),

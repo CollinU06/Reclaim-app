@@ -148,7 +148,7 @@ class _LostItemsScreenState extends State<LostItemsScreen> {
 
           final docs = snapshot.data!.docs.where((doc) {
             final item = doc.data() as Map<String, dynamic>;
-            return item['isFound'] != true;
+            return _selectedStatus == 'Found' || item['isFound'] != true;
           }).toList();
 
           if (_searchText.isNotEmpty) {
